@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Env / secrets
+.env
+.env.local
+server/.env
+client/.env
+*.pem
+
+# Logs / OS / IDE
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Build
+dist/
+build/
+coverage/
+
+# Local learning docs (never push)
+LEARNING_TRACKER.md
+COMMANDS.md
+CONCEPT_NOTES.md
+.cursor/
+*.plan.md
+docs/stitch/
+docs/stitch-v2/
+
+# Misc
+.turbo/
+.cache/
