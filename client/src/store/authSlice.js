@@ -1,40 +1,16 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { UserRole } from '../constants/roles'
-
-const STORAGE_KEY = 'sweetyAuth'
-
-function loadStoredAuth() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (stored?.user && stored?.accessToken && stored?.refreshToken) {
-      return stored
-    }
-  } catch {
-    localStorage.removeItem(STORAGE_KEY)
-  }
-
-  return { user: null, accessToken: null, refreshToken: null }
-}
-
-function persistAuth(state) {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      user: state.user,
-      accessToken: state.accessToken,
-      refreshToken: state.refreshToken,
-    }),
-  )
-}
-
-const stored = loadStoredAuth()
+import {
+  clearAuthStorage,
+  getStoredUser,
+  readAuthStorage,
+  saveAuthStorage,
+} from '../utils/authStorage'
 
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
-    user: stored.user,
-    accessToken: stored.accessToken,
-    refreshToken: stored.refreshToken,
+    user: getStoredUser(),
     status: 'idle',
     error: '',
     redirectTo: null,
@@ -54,14 +30,16 @@ const authSlice = createSlice({
       state.status = 'loading'
     },
     authSuccess(state, action) {
+      saveAuthStorage({
+        user: action.payload.user,
+        accessToken: action.payload.accessToken,
+        refreshToken: action.payload.refreshToken,
+      })
       state.user = action.payload.user
-      state.accessToken = action.payload.accessToken
-      state.refreshToken = action.payload.refreshToken
       state.status = 'succeeded'
       state.error = ''
       state.redirectTo =
         action.payload.user?.role === UserRole.DOCTOR ? '/doctor' : '/readings'
-      persistAuth(state)
     },
     authFailure(state, action) {
       state.status = 'failed'
@@ -69,12 +47,10 @@ const authSlice = createSlice({
     },
     logoutFinished(state) {
       state.user = null
-      state.accessToken = null
-      state.refreshToken = null
       state.status = 'idle'
       state.error = ''
       state.redirectTo = null
-      localStorage.removeItem(STORAGE_KEY)
+      clearAuthStorage()
     },
     clearAuthError(state) {
       state.error = ''
@@ -85,19 +61,20 @@ const authSlice = createSlice({
       state.status = 'idle'
     },
     setAuth(state, action) {
-      state.user = action.payload.user
-      state.accessToken = action.payload.accessToken
-      state.refreshToken = action.payload.refreshToken
-      persistAuth(state)
+      const stored = readAuthStorage()
+      saveAuthStorage({
+        user: action.payload.user || stored.user,
+        accessToken: action.payload.accessToken,
+        refreshToken: action.payload.refreshToken,
+      })
+      state.user = action.payload.user || stored.user || state.user
     },
     clearAuth(state) {
       state.user = null
-      state.accessToken = null
-      state.refreshToken = null
       state.status = 'idle'
       state.error = ''
       state.redirectTo = null
-      localStorage.removeItem(STORAGE_KEY)
+      clearAuthStorage()
     },
   },
 })

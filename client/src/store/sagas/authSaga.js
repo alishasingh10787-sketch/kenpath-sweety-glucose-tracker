@@ -1,5 +1,6 @@
-import { call, put, select, takeLatest } from 'redux-saga/effects'
+import { call, put, takeLatest } from 'redux-saga/effects'
 import { authApi } from '../../api/client'
+import { getRefreshToken } from '../../utils/authStorage'
 import {
   authFailure,
   authSuccess,
@@ -32,7 +33,7 @@ function* registerSaga(action) {
 }
 
 function* logoutSaga() {
-  const refreshToken = yield select((state) => state.auth.refreshToken)
+  const refreshToken = getRefreshToken()
   try {
     if (refreshToken) yield call(authApi.logout, refreshToken)
   } catch {

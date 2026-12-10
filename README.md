@@ -7,7 +7,7 @@ Sweety is a blood glucose tracker for diabetes patients. A patient can record up
 ## Features
 
 - Sign up as a patient or doctor, then log in with bcrypt-hashed passwords
-- Access + refresh tokens (refresh tokens stored hashed, rotated on use, revoked on logout)
+- Access + refresh tokens (refresh tokens stored hashed, rotated on use, revoked on logout). The browser keeps both tokens in `localStorage` only.
 - Frontend API calls go through Redux actions and Redux-Saga workers
 - Add, view, edit, and delete glucose readings
 - Reading validation with clear error messages

@@ -5,6 +5,7 @@ import BrandMark from './BrandMark'
 import NotificationBell from './NotificationBell'
 import { UserRole } from '../constants/roles'
 import { logoutRequest } from '../store/authSlice'
+import { getAccessToken } from '../utils/authStorage'
 
 const linkClass = ({ isActive }) =>
   `rounded-md px-3 py-2 text-sm font-semibold transition ${
@@ -13,13 +14,12 @@ const linkClass = ({ isActive }) =>
 
 export default function AppShell({ role = UserRole.PATIENT }) {
   const user = useSelector((state) => state.auth.user)
-  const accessToken = useSelector((state) => state.auth.accessToken)
   const dispatch = useDispatch()
   const navigate = useNavigate()
 
   useEffect(() => {
-    if (!user || !accessToken) navigate('/login', { replace: true })
-  }, [accessToken, navigate, user])
+    if (!user || !getAccessToken()) navigate('/login', { replace: true })
+  }, [navigate, user])
 
   function handleLogout() {
     dispatch(logoutRequest())

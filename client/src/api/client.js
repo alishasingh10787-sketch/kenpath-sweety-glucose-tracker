@@ -1,6 +1,11 @@
 import axios from 'axios'
 import { store } from '../store'
 import { clearAuth, setAuth } from '../store/authSlice'
+import {
+  getAccessToken,
+  getRefreshToken,
+  readAuthStorage,
+} from '../utils/authStorage'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 
@@ -15,14 +20,6 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
     this.data = data
-  }
-}
-
-function getStoredAuth() {
-  try {
-    return JSON.parse(localStorage.getItem('sweetyAuth')) || {}
-  } catch {
-    return {}
   }
 }
 
@@ -67,7 +64,7 @@ async function refreshSession() {
 
   refreshInFlight = (async () => {
     const currentAuth = store.getState().auth
-    const refreshToken = currentAuth.refreshToken || getStoredAuth().refreshToken
+    const refreshToken = getRefreshToken()
     if (!refreshToken) throw new ApiError('Your session has expired.', 401)
 
     try {
@@ -84,7 +81,7 @@ async function refreshSession() {
 
       store.dispatch(
         setAuth({
-          user: data.user || currentAuth.user || getStoredAuth().user,
+          user: data.user || currentAuth.user || readAuthStorage().user,
           accessToken: data.accessToken,
           refreshToken: data.refreshToken || refreshToken,
         }),
@@ -117,7 +114,7 @@ export async function apiRequest(
   path,
   { method = 'GET', body, headers = {}, auth = true, retry = true, signal } = {},
 ) {
-  const token = store.getState().auth.accessToken || getStoredAuth().accessToken
+  const token = getAccessToken()
   const requestHeaders = { ...headers }
 
   if (auth && token) requestHeaders.Authorization = `Bearer ${token}`
