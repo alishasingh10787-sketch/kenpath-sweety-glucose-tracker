@@ -62,6 +62,13 @@ export function todayIso() {
   return formatISO(new Date(), { representation: 'date' })
 }
 
+/** Display an instant (epoch ms) with date and time. */
+export function formatDateTime(value, pattern = 'MMM d, h:mm a') {
+  const date = fromApiDate(value)
+  if (!date) return ''
+  return format(date, pattern)
+}
+
 /** Display label, e.g. "Dec 8, 2026". */
 export function formatDate(value, pattern = 'MMM d, yyyy') {
   const date = fromApiDate(value)

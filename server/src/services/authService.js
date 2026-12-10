@@ -75,6 +75,11 @@ async function issueTokens(user) {
 
 async function register({ name, email, password, role = UserRole.PATIENT }) {
   const fields = validateAuthFields({ name, email, password }, { requireName: true });
+  if (role != null && role !== '' && !isUserRole(role)) {
+    const err = new Error('Please choose Patient or Doctor.');
+    err.status = 400;
+    throw err;
+  }
   const safeRole = isUserRole(role) ? role : UserRole.PATIENT;
   const passwordHash = await bcrypt.hash(fields.password, BCRYPT_ROUNDS);
   const createdAt = nowEpochMs();

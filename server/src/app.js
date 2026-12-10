@@ -6,6 +6,7 @@ const authRoutes = require('./routes/auth');
 const readingsRoutes = require('./routes/readings');
 const reportsRoutes = require('./routes/reports');
 const doctorRoutes = require('./routes/doctor');
+const notificationRoutes = require('./routes/notifications');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 function createApp() {
@@ -63,6 +64,7 @@ function createApp() {
   app.use('/readings', readingsRoutes);
   app.use('/reports', reportsRoutes);
   app.use('/doctor', doctorRoutes);
+  app.use('/notifications', notificationRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

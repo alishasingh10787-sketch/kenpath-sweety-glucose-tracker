@@ -1,44 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import AuthLayout from '../components/AuthLayout'
 import Alert from '../components/Alert'
-import { authApi } from '../api/client'
-import { UserRole } from '../constants/roles'
-import { setAuth } from '../store/authSlice'
+import { clearAuthError, consumeRedirect, loginRequest } from '../store/authSlice'
 import { validateLogin } from '../utils/validation'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [formError, setFormError] = useState('')
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const { status, error, redirectTo } = useSelector((state) => state.auth)
 
-  async function handleSubmit(e) {
-    e.preventDefault()
+  useEffect(() => {
+    if (!redirectTo) return
+    navigate(redirectTo, { replace: true })
+    dispatch(consumeRedirect())
+  }, [dispatch, navigate, redirectTo])
+
+  function handleSubmit(event) {
+    event.preventDefault()
     const validationError = validateLogin({ email, password })
     if (validationError) {
-      setError(validationError)
+      setFormError(validationError)
       return
     }
 
-    setError('')
-    setLoading(true)
-    try {
-      const data = await authApi.login({ email: email.trim(), password })
-      dispatch(setAuth(data))
-      navigate(
-        data.user.role === UserRole.DOCTOR ? '/doctor' : '/readings',
-        { replace: true },
-      )
-    } catch (requestError) {
-      setError(requestError.message || 'Invalid credentials.')
-    } finally {
-      setLoading(false)
-    }
+    setFormError('')
+    dispatch(loginRequest({ email: email.trim(), password }))
   }
+
+  const message = formError || error
 
   return (
     <AuthLayout>
@@ -50,9 +44,9 @@ export default function LoginPage() {
           <p className="text-sm text-muted">Welcome back to Sweety.</p>
         </header>
 
-        {error ? (
+        {message ? (
           <div className="mb-4">
-            <Alert>{error}</Alert>
+            <Alert>{message}</Alert>
           </div>
         ) : null}
 
@@ -62,9 +56,10 @@ export default function LoginPage() {
             <input
               type="email"
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                setError('')
+              onChange={(event) => {
+                setEmail(event.target.value)
+                setFormError('')
+                dispatch(clearAuthError())
               }}
               placeholder="you@example.com"
               className="field-input"
@@ -76,9 +71,10 @@ export default function LoginPage() {
             <input
               type="password"
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                setError('')
+              onChange={(event) => {
+                setPassword(event.target.value)
+                setFormError('')
+                dispatch(clearAuthError())
               }}
               placeholder="Your password"
               className="field-input"
@@ -88,9 +84,9 @@ export default function LoginPage() {
           <button
             type="submit"
             className="btn-primary mt-1 w-full py-3 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={loading}
+            disabled={status === 'loading'}
           >
-            {loading ? 'Logging in…' : 'Log in'}
+            {status === 'loading' ? 'Logging in…' : 'Log in'}
           </button>
         </form>
 

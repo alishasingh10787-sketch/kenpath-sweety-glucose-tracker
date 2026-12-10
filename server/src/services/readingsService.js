@@ -58,7 +58,7 @@ function validateReadingPayload({ reading_date, slot, value }) {
 }
 
 async function invalidateReportCache(userId) {
-  await cacheDelByPrefix(`report:${userId}:`);
+  await cacheDelByPrefix(`report:v2:${userId}:`);
 }
 
 function resolveFilterDay(date) {

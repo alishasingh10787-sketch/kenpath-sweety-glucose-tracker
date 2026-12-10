@@ -1,49 +1,52 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import AuthLayout from '../components/AuthLayout'
 import Alert from '../components/Alert'
-import { authApi } from '../api/client'
 import { UserRole } from '../constants/roles'
-import { setAuth } from '../store/authSlice'
+import {
+  clearAuthError,
+  consumeRedirect,
+  registerRequest,
+} from '../store/authSlice'
 import { validateSignup } from '../utils/validation'
 
 export default function SignupPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [role, setRole] = useState(UserRole.PATIENT)
+  const [formError, setFormError] = useState('')
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  const { status, error, redirectTo } = useSelector((state) => state.auth)
 
-  async function handleSubmit(e) {
-    e.preventDefault()
+  useEffect(() => {
+    if (!redirectTo) return
+    navigate(redirectTo, { replace: true })
+    dispatch(consumeRedirect())
+  }, [dispatch, navigate, redirectTo])
+
+  function handleSubmit(event) {
+    event.preventDefault()
     const validationError = validateSignup({ name, email, password })
     if (validationError) {
-      setError(validationError)
+      setFormError(validationError)
       return
     }
 
-    setError('')
-    setLoading(true)
-    try {
-      const data = await authApi.register({
+    setFormError('')
+    dispatch(
+      registerRequest({
         name: name.trim(),
         email: email.trim(),
         password,
-      })
-      dispatch(setAuth(data))
-      navigate(
-        data.user.role === UserRole.DOCTOR ? '/doctor' : '/readings',
-        { replace: true },
-      )
-    } catch (requestError) {
-      setError(requestError.message || 'Unable to create your account.')
-    } finally {
-      setLoading(false)
-    }
+        role,
+      }),
+    )
   }
+
+  const message = formError || error
 
   return (
     <AuthLayout>
@@ -53,25 +56,54 @@ export default function SignupPage() {
             Create your account
           </h1>
           <p className="text-sm text-muted">
-            Start tracking your daily glucose readings in under a minute.
+            {role === UserRole.DOCTOR
+              ? 'Create a doctor account to review assigned patient reports.'
+              : 'Start tracking your daily glucose readings in under a minute.'}
           </p>
         </header>
 
-        {error ? (
+        {message ? (
           <div className="mb-4">
-            <Alert>{error}</Alert>
+            <Alert>{message}</Alert>
           </div>
         ) : null}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-xs font-semibold text-ink">I am signing up as</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                [UserRole.PATIENT, 'Patient'],
+                [UserRole.DOCTOR, 'Doctor'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    setRole(value)
+                    setFormError('')
+                    dispatch(clearAuthError())
+                  }}
+                  className={`rounded-md px-3 py-2.5 text-sm font-semibold transition ${
+                    role === value
+                      ? 'bg-primary text-white'
+                      : 'border border-line bg-white text-ink hover:bg-surface-low'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-ink">Name</span>
             <input
               type="text"
               value={name}
-              onChange={(e) => {
-                setName(e.target.value)
-                setError('')
+              onChange={(event) => {
+                setName(event.target.value)
+                setFormError('')
+                dispatch(clearAuthError())
               }}
               placeholder="Enter your full name"
               className="field-input"
@@ -83,9 +115,10 @@ export default function SignupPage() {
             <input
               type="email"
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                setError('')
+              onChange={(event) => {
+                setEmail(event.target.value)
+                setFormError('')
+                dispatch(clearAuthError())
               }}
               placeholder="you@example.com"
               className="field-input"
@@ -97,21 +130,22 @@ export default function SignupPage() {
             <input
               type="password"
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                setError('')
+              onChange={(event) => {
+                setPassword(event.target.value)
+                setFormError('')
+                dispatch(clearAuthError())
               }}
               placeholder="Create a password"
-              className={`field-input ${error.includes('Password') ? 'field-input-error' : ''}`}
+              className={`field-input ${message.includes('Password') ? 'field-input-error' : ''}`}
               autoComplete="new-password"
             />
           </label>
           <button
             type="submit"
             className="btn-primary mt-1 w-full py-3 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={loading}
+            disabled={status === 'loading'}
           >
-            {loading ? 'Creating account…' : 'Create account'}
+            {status === 'loading' ? 'Creating account…' : 'Create account'}
           </button>
         </form>
 

@@ -61,7 +61,7 @@ async function buildReport(userId, type, date) {
     lowest: count ? Math.min(...values) : null,
     average,
     count,
-    readings: type === ReportType.DAILY ? readings : undefined,
+    readings,
   };
 
   await cacheSet(cacheKey, report, Number(process.env.REPORT_CACHE_TTL || 300));

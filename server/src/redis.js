@@ -74,7 +74,18 @@ async function cacheDelByPrefix(prefix) {
 }
 
 function reportCacheKey(userId, type, date) {
-  return `report:${userId}:${type}:${date}`;
+  return `report:v2:${userId}:${type}:${date}`;
+}
+
+async function closeRedis() {
+  if (!redis) return;
+  try {
+    await redis.quit();
+  } catch {
+    redis.disconnect();
+  }
+  redis = null;
+  redisEnabled = false;
 }
 
 module.exports = {
@@ -83,4 +94,5 @@ module.exports = {
   cacheSet,
   cacheDelByPrefix,
   reportCacheKey,
+  closeRedis,
 };

@@ -17,6 +17,14 @@ router.get(
   }),
 );
 
+router.post(
+  '/patients',
+  asyncHandler(async (req, res) => {
+    const patient = await doctorService.assignPatient(req.user.id, req.body?.email);
+    res.status(201).json(patient);
+  }),
+);
+
 router.get(
   '/patients/:patientId/reports',
   asyncHandler(async (req, res) => {

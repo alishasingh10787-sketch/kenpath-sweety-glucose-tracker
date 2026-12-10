@@ -1,8 +1,7 @@
 const { Queue, Worker } = require('bullmq');
-const { pool } = require('../db');
-const { UserRole } = require('../constants/enums');
-const { todayIso } = require('../utils/dates');
-const { isoDateToEpochDay } = require('../utils/epoch');
+const {
+  syncRemindersForIncompletePatients,
+} = require('../services/notificationService');
 
 const QUEUE_NAME = 'sweety-reminders';
 
@@ -27,28 +26,7 @@ function startReminderWorker() {
   const queue = new Queue(QUEUE_NAME, { connection });
   const worker = new Worker(
     QUEUE_NAME,
-    async () => {
-      const today = todayIso();
-      const todayEpoch = isoDateToEpochDay(today);
-      const result = await pool.query(
-        `SELECT u.id, u.email, u.name, COUNT(r.id)::int AS reading_count
-         FROM users u
-         LEFT JOIN readings r
-           ON r.user_id = u.id AND r.reading_date = $1
-         WHERE u.role = $2::user_role
-         GROUP BY u.id
-         HAVING COUNT(r.id) < 4`,
-        [todayEpoch, UserRole.PATIENT],
-      );
-
-      for (const row of result.rows) {
-        console.log(
-          `[reminder] ${today} ${row.email} logged ${row.reading_count}/4 readings`,
-        );
-      }
-
-      return { checked: result.rows.length, date: today, date_epoch: todayEpoch };
-    },
+    async () => syncRemindersForIncompletePatients(),
     { connection },
   );
 

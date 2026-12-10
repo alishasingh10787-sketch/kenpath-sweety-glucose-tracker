@@ -1,4 +1,5 @@
 import { slotLabel } from '../constants/slots'
+import { todayIso } from './dates'
 
 export function validateLogin({ email, password }) {
   if (!email.trim()) return 'Email is required.'
@@ -26,9 +27,7 @@ export function validateReading({ date, value }) {
 
   if (!date) return 'Please choose a date.'
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  if (new Date(`${date}T00:00:00`) > today) {
+  if (date > todayIso()) {
     return 'Date cannot be in the future.'
   }
 
@@ -36,7 +35,9 @@ export function validateReading({ date, value }) {
 }
 
 export function duplicateReadingMessage(slot) {
-  return `You already have an ${slotLabel(slot)} reading for this date.`
+  const label = slotLabel(slot)
+  const article = /^[aeiou]/i.test(label) ? 'an' : 'a'
+  return `You already have ${article} ${label} reading for this date.`
 }
 
 export const MAX_READINGS_MESSAGE = 'You can add only 4 readings per day.'
